@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coin flip</title>
+<meta name="description" content="Tap the coin to flip heads or tails. Tracks your stats, streaks and history, and lets you customise both sides.">
+<style>
+:root{--bg:#000;--ink:#fff;--coin:#555;--coinink:#f2f2f2;
+--card:color-mix(in srgb,var(--ink) 8%,var(--bg));--field:color-mix(in srgb,var(--ink) 14%,var(--bg));
+--line:color-mix(in srgb,var(--ink) 24%,var(--bg));--soft:color-mix(in srgb,var(--ink) 76%,var(--bg))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,Helvetica,sans-serif;overflow-x:clip;padding:0 16px 56px}
+a{color:inherit;text-underline-offset:4px}
+button,input,summary{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.btn{min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:22px;background:var(--field);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover{border-color:var(--ink)}
+.col{width:min(100%,380px);margin-inline:auto}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#flip{padding-top:76px;text-align:center}
+#coin{--d:clamp(220px,44vmin,300px);display:block;width:var(--d);height:var(--d);margin:0 auto;padding:0;border:0;border-radius:50%;background:none;perspective:1100px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#toss,#disc{display:block;width:100%;height:100%;transform-style:preserve-3d}
+#disc{position:relative;transition:transform 1.1s cubic-bezier(.25,.55,.35,1)}
+.face{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--coin);color:var(--coinink);border:2px solid var(--ink);box-shadow:inset 0 0 0 2px var(--bg),inset 0 0 0 4px var(--ink);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face+.face{transform:rotateX(180deg)}
+.face span{font-weight:700;font-size:48px;line-height:1.1;white-space:nowrap;text-transform:uppercase}
+#say{margin:28px 0 30px;font-size:20px;min-height:1.55em}
+</style>
+<main id="flip">
+  <button id="coin" type="button" aria-label="Flip the coin">
+    <span id="toss" aria-hidden="true"><span id="disc"><span class="face"><span>Heads</span></span><span class="face"><span>Tails</span></span></span></span>
+  </button>
+  <p id="say" role="status">Tap the coin to flip!</p>
+</main>
+
+<style>
+details.panel{background:var(--field);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.panel>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:8px 16px;font-weight:700;cursor:pointer;border-radius:12px}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary::after{content:"";width:8px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.panel[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.in{padding:4px 16px 18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.big{font-size:36px;font-weight:700;line-height:1.1}
+.sum>div:last-child{text-align:right}
+.sum span,.row span{overflow-wrap:anywhere}
+#bar{height:12px;border-radius:6px;background:var(--line);margin:12px 0 4px;overflow:hidden}
+#bar i{display:block;height:100%;width:50%;background:var(--ink);transition:width .4s}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.acts .btn{flex:1 1 130px;background:none}
+#log{list-style:none;margin:14px 0 0;padding:0;max-height:220px;overflow-y:auto}
+#log li{display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px solid var(--line)}
+#log li span{color:var(--soft)}
+</style>
+<div class="col">
+  <details class="panel" id="stats">
+    <summary>Your stats</summary>
+    <div class="in">
+      <div class="two sum"><div><div class="big" id="n0">0</div><span id="l0">Heads</span></div><div><div class="big" id="n1">0</div><span id="l1">Tails</span></div></div>
+      <div id="bar"><i></i></div>
+      <div class="two sum"><div id="p0">50%</div><div id="p1">50%</div></div>
+      <div class="row"><span>Total flips</span><b id="total">0</b></div>
+      <div class="row"><span>Current streak</span><b id="cur">None yet</b></div>
+      <div class="row"><span>Best streak</span><b id="best">None yet</b></div>
+      <div class="acts"><button class="btn" id="hist" type="button" aria-expanded="false" aria-controls="log">Flip history</button><button class="btn" id="wipe" type="button">Reset stats</button></div>
+      <ol id="log" hidden></ol>
+    </div>
+  </details>
+
+<style>
+.in label{display:block;font-weight:700;font-size:15px}
+.in input[type=text]{width:100%;min-height:44px;margin-top:4px;padding:8px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.in h3{margin:20px 0 8px;font-size:15px}
+#presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#presets .btn{padding:6px 8px;font-size:14px;border-radius:10px;background:none}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button,.sw input{width:44px;height:44px;padding:0;border:2px solid var(--line);border-radius:50%;background:var(--c)}
+.sw button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.sw input{border-radius:10px;background:none;overflow:hidden;cursor:pointer}
+.sw input::-webkit-color-swatch-wrapper{padding:0}.sw input::-webkit-color-swatch{border:0}
+</style>
+  <details class="panel" id="custom">
+    <summary>Customise</summary>
+    <div class="in">
+      <div class="two"><label for="s0">Side 1<input type="text" id="s0" maxlength="10" placeholder="Heads" autocomplete="off"></label><label for="s1">Side 2<input type="text" id="s1" maxlength="10" placeholder="Tails" autocomplete="off"></label></div>
+      <h3>Quick picks</h3>
+      <div id="presets"></div>
+      <h3>Coin colour</h3>
+      <div class="sw" id="coins"></div>
+      <h3>Background</h3>
+      <div class="sw" id="bgs"></div>
+      <div class="acts"><button class="btn" id="undo" type="button">Back to normal</button></div>
+    </div>
+  </details>
+
+<style>
+#share{text-align:center;margin:28px 0 8px}
+#share p{margin:0 0 10px;font-weight:700}
+#share div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#share .btn{padding:8px 14px;font-size:14px}
+#shared{min-height:1.55em;margin-top:10px!important;font-weight:400!important;font-size:14px;overflow-wrap:anywhere}
+nav{text-align:center;max-width:560px;margin:12px auto 40px}
+nav a{display:inline-block;padding:10px 9px}
+</style>
+  <section id="share" aria-label="Share">
+    <p>Share the coin</p>
+    <div><button class="btn" id="copy" type="button">Copy link</button><a class="btn" id="sx" href="https://x.com/" target="_blank" rel="noopener">X</a><a class="btn" id="sf" href="https://www.facebook.com/" target="_blank" rel="noopener">Facebook</a><a class="btn" id="sw" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a></div>
+    <p id="shared" role="status"></p>
+  </section>
+</div>
+<nav aria-label="On this page"><a href="#about">About</a> <a href="#history">History</a> <a href="#psychology">Psychology</a> <a href="#famous">Famous flips</a> <a href="#questions">Questions</a></nav>
+
+<style>
+.card{max-width:680px;margin:0 auto 28px;padding:32px clamp(18px,5vw,40px) 34px;background:var(--card);border:1px solid var(--line);border-radius:16px;scroll-margin-top:16px}
+.card h1,.card h2{margin:0;text-align:center;line-height:1.15;font-size:26px}
+.card h1{font-size:34px}
+.card h1::after,.card h2::after{content:"";display:block;width:44px;height:1px;background:var(--soft);margin:16px auto 20px}
+.card h3{margin:22px 0 4px;font-size:18px}
+.card p{margin:0 0 14px}
+.card ul{margin:0;padding-left:22px}.card li{padding:2px 0}
+.up{display:flex;width:fit-content;margin:28px auto 0;background:none;border-color:var(--ink)}
+</style>
+<section class="card" id="about">
+  <h1>Coin flip</h1>
+  <p>Can’t decide? Tap the coin and let it pick. Each flip uses your browser’s secure random number generator, so both sides have exactly the same chance every time.</p>
+  <h3>Good for</h3>
+  <ul><li>Picking who kicks off or gets the ball first</li><li>Settling an argument without another argument</li><li>Yes or no questions</li><li>Choosing what to eat, watch or play</li><li>Breaking a tie</li><li>Showing how probability works in class</li></ul>
+  <a class="btn up" href="#flip">Back to the coin</a>
+</section>
+
+<section class="card" id="history">
+  <h2>History of the coin toss</h2>
+  <p>The Romans played it as <i>navia aut caput</i>, “ship or head”, after the pictures on their coins. The Greeks had a similar game before that, using a shell painted black on one side and calling night or day as it fell.</p>
+  <p>In medieval England it was “cross and pile”, because many coins had a cross on one face. The name still changes from country to country. In Peru, for example, you call <i>cara o sello</i>, “face or seal”.</p>
+  <p>These days it mostly turns up in sport. Football, cricket and American football all start with a toss, and some tied elections are still settled by one.</p>
+  <a class="btn up" href="#flip">Back to the coin</a>
+</section>
+
+<section class="card" id="psychology">
+  <h2>Why flipping helps</h2>
+  <p>The useful part is often the second before you see the result. If you catch yourself hoping for one side, that’s your answer, whatever the coin says. If it lands and you want best of three, that’s your answer too.</p>
+  <p>The economist Steven Levitt tested this with thousands of people who were stuck on a big decision and let a coin choose. Six months later, those who had made the change said they were happier than those who had stayed as they were.</p>
+  <a class="btn up" href="#flip">Back to the coin</a>
+</section>
+
+<section class="card" id="famous">
+  <h2>Famous coin flips</h2>
+  <h3>Italy reach the Euro 1968 final</h3>
+  <p>Italy and the Soviet Union were still 0–0 after extra time in the semi-final. There were no penalty shoot-outs yet, so a coin decided it. Italy won the toss, then won the tournament.</p>
+  <h3>Portland gets its name</h3>
+  <p>In 1845 two landowners in Oregon each wanted to name the new town after home. Francis Pettygrove, from Maine, won two tosses out of three. Otherwise the city would be called Boston.</p>
+  <h3>The Wright brothers’ first go</h3>
+  <p>Wilbur won the toss on 14 December 1903, but the plane stalled just after take-off. Three days later it was Orville’s turn, and he made the flight everyone remembers.</p>
+  <h3>The Bucks land Kareem</h3>
+  <p>A toss between Milwaukee and Phoenix settled the first pick of the 1969 NBA draft. Phoenix called heads and it came up tails. Milwaukee took Lew Alcindor, later Kareem Abdul-Jabbar, and were champions in 1971.</p>
+  <a class="btn up" href="#flip">Back to the coin</a>
+</section>
+
+<section class="card" id="questions">
+  <h2>Questions</h2>
+  <h3>Is it really 50/50?</h3>
+  <p>Yes. A streak doesn’t change the next flip either: after five heads in a row, tails is still a one in two chance.</p>
+  <h3>Is a real coin 50/50?</h3>
+  <p>Very nearly. Researchers who recorded about 350,000 real tosses found the coin landed on the side it started on roughly 51% of the time.</p>
+  <h3>How do I pick between three things?</h3>
+  <p>Flip twice. Heads-heads is the first option, heads-tails the second, tails-heads the third. If you get tails-tails, start again.</p>
+  <h3>Where are my stats kept?</h3>
+  <p>In this browser only. Each pair of sides has its own stats, so your yes or no flips don’t mix with heads or tails.</p>
+  <h3>Can I flip with the keyboard?</h3>
+  <p>Yes, press the space bar.</p>
+  <a class="btn up" href="#flip">Back to the coin</a>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i), DEF=['Heads','Tails'], KEY='coinflip-v1';
+const HOME=location.href.split('#')[0]; // address used by the share buttons
+const PRE=[['Heads','Tails'],['Yes','No'],['Tacos','Pizza'],['Coffee','Tea'],['Movie','Game'],['Cook','Order in'],['Truth','Dare'],['Gym','Rest']];
+const COINS=[['Grey','#555555'],['Gold','#e0b23a'],['Copper','#a8562f'],['Blue','#1f57c3'],['Red','#b3202c'],['Green','#1f7a45']];
+const BGS=[['Black','#000000'],['White','#ffffff'],['Navy','#0c1a3a'],['Wine','#3a0d1a'],['Forest','#0d2a1b']];
+const st={a:'',b:'',coin:COINS[0][1],bg:BGS[0][1],coins:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const sides=()=>[st.a.trim()||DEF[0],st.b.trim()||DEF[1]];
+const key=()=>JSON.stringify(sides().map(s=>s.toLowerCase()));
+const log=()=>st.coins[key()]||'';
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+let rot=0,side=0,busy=false,armed=0;
+
+const inkOn=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.3?'#111111':'#ffffff'};
+function paint(){
+  const s=document.documentElement.style,ink=inkOn(st.bg);
+  s.setProperty('--bg',st.bg);s.setProperty('--ink',ink);s.setProperty('--coin',st.coin);s.setProperty('--coinink',inkOn(st.coin));
+  document.body.style.colorScheme=ink==='#ffffff'?'dark':'light';
+  document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',st[b.dataset.k]===b.dataset.v));
+  $('coin-pick').value=st.coin;$('bg-pick').value=st.bg;
+}
+function label(){
+  const max=$('coin').offsetWidth*.8;
+  document.querySelectorAll('.face span').forEach((e,i)=>{e.textContent=sides()[i];e.style.fontSize='48px';const w=e.offsetWidth;if(w>max)e.style.fontSize=48*max/w+'px'});
+}
+function stats(){
+  const h=log(),s=sides(),n=h.length,t=h.split('1').length-1,c=[n-t,t],p=n?Math.round(c[0]/n*1000)/10:50;
+  let best=0,who=0,run=0;
+  for(let i=0;i<n;i++){run=h[i]===h[i-1]?run+1:1;if(run>best){best=run;who=+h[i]}}
+  [0,1].forEach(i=>{$('n'+i).textContent=c[i];$('l'+i).textContent=s[i]});
+  $('p0').textContent=p+'%';$('p1').textContent=Math.round((100-p)*10)/10+'%';
+  document.querySelector('#bar i').style.width=p+'%';
+  $('total').textContent=n;
+  $('cur').textContent=n?`${run} ${s[+h[n-1]]}`:'None yet';
+  $('best').textContent=n?`${best} ${s[who]}`:'None yet';
+  const L=$('log');L.textContent='';
+  if(L.hidden)return;
+  if(!n){L.textContent='No flips yet.';return}
+  for(let i=n-1;i>=Math.max(0,n-200);i--){const li=document.createElement('li'),b=document.createElement('b'),k=document.createElement('span');b.textContent=s[+h[i]];k.textContent='Flip '+(i+1);li.append(b,k);L.append(li)}
+}
+const slug=s=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function link(){
+  const s=sides(),[a,b]=s.map(slug);
+  return HOME+(a&&b&&!(a==='heads'&&b==='tails')?`#flip-${a}-or-${b}`:'');
+}
+function share(){
+  const u=encodeURIComponent(link()),t=encodeURIComponent(`${sides().join(' or ')}? Flip a coin:`);
+  $('sx').href=`https://x.com/intent/post?text=${t}&url=${u}`;
+  $('sf').href=`https://www.facebook.com/sharer/sharer.php?u=${u}`;
+  $('sw').href=`https://wa.me/?text=${t}%20${u}`;
+  $('shared').textContent='';
+}
+function refresh(){label();stats();share();if(!busy)$('say').textContent='Tap the coin to flip!'}
+
+function flip(){
+  if(busy)return;
+  busy=true;
+  const next=crypto.getRandomValues(new Uint8Array(1))[0]&1,k=key(),names=sides(),ms=calm.matches?0:1100;
+  rot+=360*5+(next!==side?180:0);side=next;
+  $('disc').style.transform=`rotateX(${rot}deg)`;
+  if(ms){$('say').textContent='Flipping…';$('toss').animate([{transform:'none',easing:'cubic-bezier(.2,.7,.4,1)'},{transform:'translateY(-54px) scale(1.12)',easing:'cubic-bezier(.6,0,.8,.3)'},{transform:'none'}],{duration:ms})}
+  setTimeout(()=>{st.coins[k]=(st.coins[k]||'')+next;save();busy=false;$('say').textContent=names[next]+'!';stats()},ms);
+}
+$('coin').onclick=flip;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&(e.target===document.body||e.target===document.documentElement)){e.preventDefault();flip()}});
+
+$('presets').innerHTML=PRE.map((p,i)=>`<button class="btn" type="button" data-i="${i}">${p.join(' / ')}</button>`).join('');
+$('presets').onclick=e=>{const p=PRE[e.target.dataset.i];if(p){[st.a,st.b]=p;fields();save();refresh()}};
+const sw=(id,k,list,name)=>{
+  $(id).innerHTML=list.map(([n,v])=>`<button type="button" data-k="${k}" data-v="${v}" style="--c:${v}" aria-label="${n}" title="${n}"></button>`).join('')+`<input type="color" id="${k}-pick" aria-label="Any ${name} colour" title="Any colour">`;
+  $(id).onclick=e=>{if(e.target.dataset.v){st[k]=e.target.dataset.v;save();paint()}};
+  $(k+'-pick').oninput=e=>{st[k]=e.target.value;save();paint()};
+};
+sw('coins','coin',COINS,'coin');sw('bgs','bg',BGS,'background');
+const fields=()=>{$('s0').value=st.a;$('s1').value=st.b};
+$('s0').oninput=e=>{st.a=e.target.value;save();refresh()};
+$('s1').oninput=e=>{st.b=e.target.value;save();refresh()};
+$('undo').onclick=()=>{st.a=st.b='';st.coin=COINS[0][1];st.bg=BGS[0][1];fields();save();paint();refresh()};
+
+$('hist').onclick=()=>{const L=$('log');L.hidden=!L.hidden;$('hist').setAttribute('aria-expanded',!L.hidden);$('hist').textContent=L.hidden?'Flip history':'Hide history';stats()};
+$('wipe').onclick=()=>{
+  const b=$('wipe');clearTimeout(armed);
+  if(b.dataset.on){delete st.coins[key()];save();stats();delete b.dataset.on;b.textContent='Reset stats'}
+  else{b.dataset.on=1;b.textContent='Tap again to reset';armed=setTimeout(()=>{delete b.dataset.on;b.textContent='Reset stats'},4000)}
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('shared').textContent='Link copied'}catch{$('shared').textContent='Couldn’t copy it. The link is '+link()}};
+
+function fromHash(){
+  const m=/^#flip-([a-z0-9-]{1,12})-or-([a-z0-9-]{1,12})$/.exec(location.hash);
+  if(!m)return;
+  [st.a,st.b]=[m[1],m[2]].map(s=>{s=s.replace(/-/g,' ').trim().slice(0,10);return s.charAt(0).toUpperCase()+s.slice(1)});
+}
+addEventListener('hashchange',()=>{if(/^#flip-/.test(location.hash)){fromHash();fields();refresh()}});
+addEventListener('resize',label);
+fromHash();fields();paint();refresh();
+}
+</script>
+</body>
+</html>
