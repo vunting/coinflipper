@@ -28,7 +28,7 @@ button{cursor:pointer}
 #flip{padding-top:76px;text-align:center}
 #coin{--d:clamp(220px,44vmin,300px);display:block;width:var(--d);height:var(--d);margin:0 auto;padding:0;border:0;border-radius:50%;background:none;perspective:1100px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #toss,#disc{display:block;width:100%;height:100%;transform-style:preserve-3d}
-#disc{position:relative;transition:transform 1.1s cubic-bezier(.25,.55,.35,1)}
+#disc{position:relative}
 .face{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--coin);color:var(--coinink);border:2px solid var(--ink);box-shadow:inset 0 0 0 2px var(--bg),inset 0 0 0 4px var(--ink);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .face+.face{transform:rotateX(180deg)}
 .face span{font-weight:700;font-size:48px;line-height:1.1;white-space:nowrap;text-transform:uppercase}
@@ -193,7 +193,6 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const sides=()=>[st.a.trim()||DEF[0],st.b.trim()||DEF[1]];
 const key=()=>JSON.stringify(sides().map(s=>s.toLowerCase()));
 const log=()=>st.coins[key()]||'';
-const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let rot=0,side=0,busy=false,armed=0;
 
 const inkOn=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.3?'#111111':'#ffffff'};
@@ -237,14 +236,21 @@ function share(){
 }
 function refresh(){label();stats();share();if(!busy)$('say').textContent='Tap the coin to flip!'}
 
+// Drawn frame by frame, so the spin shows for everyone, even with animations turned off on their device
+function spin(from,to,ms,done){
+  const t0=performance.now();let over=false;
+  const draw=p=>{const up=4*p*(1-p);$('disc').style.transform=`rotateX(${from+(to-from)*(1-(1-p)**2)}deg)`;$('toss').style.transform=`translateY(${-54*up}px) scale(${1+.12*up})`};
+  const end=()=>{if(over)return;over=true;draw(1);done()};
+  const step=now=>{if(over)return;const p=Math.max(0,(now-t0)/ms);if(p>=1)end();else{draw(p);requestAnimationFrame(step)}};
+  requestAnimationFrame(step);setTimeout(end,ms+500);
+}
 function flip(pick){
   if(busy)return;
   busy=true;
-  const next=pick===0||pick===1?pick:crypto.getRandomValues(new Uint8Array(1))[0]&1,k=key(),names=sides(),ms=calm.matches?0:1100;
+  const next=pick===0||pick===1?pick:crypto.getRandomValues(new Uint8Array(1))[0]&1,k=key(),names=sides(),from=rot;
   rot+=360*5+(next!==side?180:0);side=next;
-  $('disc').style.transform=`rotateX(${rot}deg)`;
-  if(ms){$('say').textContent='Flipping…';$('toss').animate([{transform:'none',easing:'cubic-bezier(.2,.7,.4,1)'},{transform:'translateY(-54px) scale(1.12)',easing:'cubic-bezier(.6,0,.8,.3)'},{transform:'none'}],{duration:ms})}
-  setTimeout(()=>{st.coins[k]=(st.coins[k]||'')+next;save();busy=false;$('say').textContent=names[next]+'!';stats()},ms);
+  $('say').textContent='Flipping…';
+  spin(from,rot,1100,()=>{st.coins[k]=(st.coins[k]||'')+next;save();busy=false;$('say').textContent=names[next]+'!';stats()});
 }
 $('coin').onclick=flip;
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&(e.target===document.body||e.target===document.documentElement)){e.preventDefault();flip()}});
