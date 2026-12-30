@@ -131,7 +131,7 @@ nav a{display:inline-block;padding:10px 9px}
 </style>
 <section class="card" id="about">
   <h1>Coin flip</h1>
-  <p>Can’t decide? Tap the coin and let it pick. Each flip uses your browser’s secure random number generator, so both sides have exactly the same chance every time.</p>
+  <p>Can’t decide? Tap the coin and let it pick. Each tap uses your browser’s secure random number generator, so both sides have exactly the same chance.</p>
   <h3>Good for</h3>
   <ul><li>Picking who kicks off or gets the ball first</li><li>Settling an argument without another argument</li><li>Yes or no questions</li><li>Choosing what to eat, watch or play</li><li>Breaking a tie</li><li>Showing how probability works in class</li></ul>
   <a class="btn up" href="#flip">Back to the coin</a>
@@ -168,7 +168,7 @@ nav a{display:inline-block;padding:10px 9px}
 <section class="card" id="questions">
   <h2>Questions</h2>
   <h3>Is it really 50/50?</h3>
-  <p>Yes. A streak doesn’t change the next flip either: after five heads in a row, tails is still a one in two chance.</p>
+  <p>Yes, when you tap the coin or press the space bar. A streak doesn’t change the next flip either: after five heads in a row, tails is still a one in two chance.</p>
   <h3>Is a real coin 50/50?</h3>
   <p>Very nearly. Researchers who recorded about 350,000 real tosses found the coin landed on the side it started on roughly 51% of the time.</p>
   <h3>How do I pick between three things?</h3>
@@ -176,7 +176,7 @@ nav a{display:inline-block;padding:10px 9px}
   <h3>Where are my stats kept?</h3>
   <p>In this browser only. Each pair of sides has its own stats, so your yes or no flips don’t mix with heads or tails.</p>
   <h3>Can I flip with the keyboard?</h3>
-  <p>Yes, press the space bar.</p>
+  <p>Yes. The space bar is a normal random flip. H always lands on side 1 (heads) and T always lands on side 2 (tails).</p>
   <a class="btn up" href="#flip">Back to the coin</a>
 </section>
 
@@ -237,10 +237,10 @@ function share(){
 }
 function refresh(){label();stats();share();if(!busy)$('say').textContent='Tap the coin to flip!'}
 
-function flip(){
+function flip(pick){
   if(busy)return;
   busy=true;
-  const next=crypto.getRandomValues(new Uint8Array(1))[0]&1,k=key(),names=sides(),ms=calm.matches?0:1100;
+  const next=pick===0||pick===1?pick:crypto.getRandomValues(new Uint8Array(1))[0]&1,k=key(),names=sides(),ms=calm.matches?0:1100;
   rot+=360*5+(next!==side?180:0);side=next;
   $('disc').style.transform=`rotateX(${rot}deg)`;
   if(ms){$('say').textContent='Flipping…';$('toss').animate([{transform:'none',easing:'cubic-bezier(.2,.7,.4,1)'},{transform:'translateY(-54px) scale(1.12)',easing:'cubic-bezier(.6,0,.8,.3)'},{transform:'none'}],{duration:ms})}
@@ -248,6 +248,8 @@ function flip(){
 }
 $('coin').onclick=flip;
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&(e.target===document.body||e.target===document.documentElement)){e.preventDefault();flip()}});
+// H lands on side 1, T lands on side 2
+addEventListener('keydown',e=>{const p={h:0,t:1}[(e.key||'').toLowerCase()];if(p===undefined||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input[type=text]'))return;e.preventDefault();flip(p)});
 
 $('presets').innerHTML=PRE.map((p,i)=>`<button class="btn" type="button" data-i="${i}">${p.join(' / ')}</button>`).join('');
 $('presets').onclick=e=>{const p=PRE[e.target.dataset.i];if(p){[st.a,st.b]=p;fields();save();refresh()}};
